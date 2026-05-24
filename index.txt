@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Express | 목표를 향한 여정</title>
+    <!-- Tailwind CSS v4 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0d0f14;
+            color: #e2e8f0;
+        }
+        .font-serif-eng {
+            font-family: 'DM Serif Display', serif;
+        }
+        /* 포커스톡 스타일 스크롤 스냅 */
+        .scroller {
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+            height: 100vh;
+            scrollbar-width: none;
+        }
+        .scroller::-webkit-scrollbar {
+            display: none;
+        }
+        .section {
+            scroll-snap-align: start;
+            height: 100vh;
+        }
+        /* 은은하고 투명한 글래스모피즘 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* 잔잔하게 흐르는 배경 애니메이션 */
+        @keyframes ambient-glow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .bg-glow {
+            background-size: 300% 300%;
+            animation: ambient-glow 25s ease infinite;
+        }
+    </style>
+</head>
+<body class="overflow-hidden select-none">
+
+    <div class="max-w-md mx-auto bg-[#0d0f14] h-screen relative shadow-2xl overflow-hidden">
+        
+        <!-- ===================================================
+             [티켓팅 화면] 디데이 확인 및 목표 대학 입력
+             =================================================== -->
+        <div id="ticket-screen" class="absolute inset-0 bg-[#0d0f14] z-50 flex flex-col justify-between p-8 transition-all duration-700">
+            <div class="mt-12 space-y-2">
+                <h1 class="font-serif-eng text-4xl tracking-wide text-neutral-200">Focus Express</h1>
+                <p class="text-xs font-light text-neutral-500 tracking-widest uppercase">Slow journey to your dream</p>
+            </div>
+
+            <div class="space-y-6 my-auto">
+                <!-- 출발역 대신 자동으로 계산되는 수능 D-Day -->
+                <div class="space-y-1">
+                    <label class="text-[11px] uppercase tracking-wider text-amber-400/80 font-medium">Departure (오늘의 위치)</label>
+                    <div id="dday-display" class="text-xl font-light text-neutral-200 pt-1">수능 D-Day 계산 중...</div>
+                </div>
+                
+                <!-- 도착역: 내가 목표하는 대학교 입력 -->
+                <div class="space-y-1">
+                    <label class="text-[11px] uppercase tracking-wider text-neutral-500">Arrival (목표 대학역)</label>
+                    <input type="text" id="end-station" value="서울대학교" placeholder="가고 싶은 대학 이름을 적어주세요" class="w-full bg-neutral-900/50 border-b border-neutral-800 py-2 text-base focus:outline-none focus:border-neutral-400 transition-colors text-neutral-200 font-light">
+                </div>
+
+                <!-- 타이머 시간 설정 -->
+                <div class="space-y-3 pt-2">
+                    <label class="text-[11px] uppercase tracking-wider text-neutral-500 block">Focus Duration</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" onclick="setPresetTime(15)" class="time-preset-btn py-2 text-xs font-light rounded-lg border border-neutral-800 text-neutral-400 hover:border-neutral-600 transition-all">15m</button>
+                        <button type="button" onclick="setPresetTime(25)" class="time-preset-btn py-2 text-xs font-light rounded-lg bg-neutral-200 text-neutral-900 transition-all">25m</button>
+                        <button type="button" onclick="setPresetTime(50)" class="time-preset-btn py-2 text-xs font-light rounded-lg border border-neutral-800 text-neutral-400 hover:border-neutral-600 transition-all">50m</button>
+                        <button type="button" onclick="setPresetTime(90)" class="time-preset-btn py-2 text-xs font-light rounded-lg border border-neutral-800 text-neutral-400 hover:border-neutral-600 transition-all">90m</button>
+                    </div>
+                    <input type="hidden" id="custom-time" value="25">
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <button onclick="issueTicket()" class="w-full py-3.5 bg-neutral-200 text-neutral-900 text-sm font-medium rounded-xl shadow-sm hover:bg-white active:scale-[0.99] transition-all">
+                    꿈을 향해 열차 출발시키기
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================
+             [메인 숏폼 뷰] 상단에 D-Day ➔ 목표 대학이 상시 노출되는 뷰
+             =================================================== -->
+        <div id="journey-screen" class="hidden h-screen scroller">
+
+            <!-- 🌆 테마 1: 은은한 새벽 노을 (Sunset Glow) -->
+            <section class="section relative flex flex-col justify-between p-6 bg-glow bg-gradient-to-tr from-[#1a1c29] via-[#2a2430] to-[#3a2d32]">
+                <div class="z-10 text-center mt-6">
+                    <p class="text-xs font-light tracking-widest text-neutral-300 route-text-sync">D-000 ➔ 대학교</p>
+                    <p class="text-[10px] text-neutral-400 font-light mt-1">#01 노을이 번지는 벌판</p>
+                </div>
+
+                <div class="z-10 flex flex-col items-center justify-center flex-1">
+                    <div class="w-5/6 aspect-[4/5] glass-card rounded-2xl flex flex-col items-center justify-center p-6 text-center">
+                        <span class="font-serif-eng text-[14px] tracking-widest text-neutral-400/80 uppercase mb-4">Focus Time</span>
+                        <h1 class="font-serif-eng text-6xl tracking-wider text-neutral-200 my-2 timer-text">25:00</h1>
+                        <p class="text-[11px] font-light text-neutral-400/60 mt-4 leading-relaxed">흐르는 풍경 속에 생각을 묻고<br>오직 목표에만 한 걸음 다가갑니다.</p>
+                    </div>
+                </div>
+
+                <div class="z-10 mb-8 flex flex-col items-center gap-4">
+                    <div class="flex gap-4 items-center">
+                        <button onclick="cancelJourney()" class="text-xs font-light text-neutral-500 hover:text-neutral-300 transition-colors">종료</button>
+                        <button onclick="toggleTimer()" class="play-btn px-10 py-3 bg-neutral-200 text-neutral-900 text-xs font-medium rounded-full shadow-md active:scale-95 transition-all">창밖 보기</button>
+                    </div>
+                    <p class="text-[10px] font-light text-neutral-400/40 tracking-wider">Scroll down for another view</p>
+                </div>
+            </section>
+
+            <!-- 🌧️ 테마 2: 차분하고 고요한 빗방울 (Quiet Rain) -->
+            <section class="section relative flex flex-col justify-between p-6 bg-glow bg-gradient-to-tr from-[#0b0f19] via-[#131a26] to-[#1c2331]">
+                <div class="z-10 text-center mt-6">
+                    <p class="text-xs font-light tracking-widest text-neutral-300 route-text-sync">D-000 ➔ 대학교</p>
+                    <p class="text-[10px] text-neutral-400 font-light mt-1">#02 푸른 이끼와 빗소리</p>
+                </div>
+
+                <div class="z-10 flex flex-col items-center justify-center flex-1">
+                    <div class="w-5/6 aspect-[4/5] glass-card rounded-2xl flex flex-col items-center justify-center p-6 text-center">
+                        <span class="font-serif-eng text-[14px] tracking-widest text-neutral-400/80 uppercase mb-4">Focus Time</span>
+                        <h1 class="font-serif-eng text-6xl tracking-wider text-blue-200/90 my-2 timer-text">25:00</h1>
+                        <p class="text-[11px] font-light text-neutral-400/60 mt-4 leading-relaxed">창가를 두드리는 은은한 빗소리가<br>주변의 소음을 아늑하게 잠재웁니다.</p>
+                    </div>
+                </div>
+
+                <div class="z-10 mb-8 flex flex-col items-center gap-4">
+                    <div class="flex gap-4 items-center">
+                        <button onclick="cancelJourney()" class="text-xs font-light text-neutral-500 hover:text-neutral-300 transition-colors">종료</button>
+                        <button onclick="toggleTimer()" class="play-btn px-10 py-3 bg-blue-900/30 text-blue-200 border border-blue-800/40 text-xs font-medium rounded-full shadow-md active:scale-95 transition-all">창밖 보기</button>
+                    </div>
+                    <p class="text-[10px] font-light text-neutral-400/40 tracking-wider">Scroll down for another view</p>
+                </div>
+            </section>
+
+            <!-- 🌊 테마 3: 아스라한 윤슬 바다 (Misty Ocean) -->
+            <section class="section relative flex flex-col justify-between p-6 bg-glow bg-gradient-to-tr from-[#0a141d] via-[#142433] to-[#203747]">
+                <div class="z-10 text-center mt-6">
+                    <p class="text-xs font-light tracking-widest text-neutral-300 route-text-sync">D-000 ➔ 대학교</p>
+                    <p class="text-[10px] text-neutral-400 font-light mt-1">#03 아스라한 수평선</p>
+                </div>
+
+                <div class="z-10 flex flex-col items-center justify-center flex-1">
+                    <div class="w-5/6 aspect-[4/5] glass-card rounded-2xl flex flex-col items-center justify-center p-6 text-center">
+                        <span class="font-serif-eng text-[14px] tracking-widest text-neutral-400/80 uppercase mb-4">Focus Time</span>
+                        <h1 class="font-serif-eng text-6xl tracking-wider text-cyan-100/90 my-2 timer-text">25:00</h1>
+                        <p class="text-[11px] font-light text-neutral-400/60 mt-4 leading-relaxed">잔잔하게 밀려오는 파도처럼<br>깊고 일정한 몰입의 리듬을 타세요.</p>
+                    </div>
+                </div>
+
+                <div class="z-10 mb-8 flex flex-col items-center gap-4">
+                    <div class="flex gap-4 items-center">
+                        <button onclick="cancelJourney()" class="text-xs font-light text-neutral-500 hover:text-neutral-300 transition-colors">종료</button>
+                        <button onclick="toggleTimer()" class="play-btn px-10 py-3 bg-cyan-950/40 text-cyan-200 border border-cyan-900/40 text-xs font-medium rounded-full shadow-md active:scale-95 transition-all">창밖 보기</button>
+                    </div>
+                    <p class="text-[10px] font-light text-neutral-400/40 tracking-wider">Scroll down for another view</p>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- 🎵 백그라운드 잔잔한 기차 ASMR 소음 -->
+    <audio id="train-sound" loop src="https://assets.mixkit.co/active_storage/sfx/2568/2568-84.wav"></audio>
+
+    <script>
+        let timer = null;
+        let isRunning = false;
+        let timeLeft = 25 * 60;
+        let ddayString = "";
+
+        const ticketScreen = document.getElementById('ticket-screen');
+        const journeyScreen = document.getElementById('journey-screen');
+        const audio = document.getElementById('train-sound');
+        audio.volume = 0.12; // 소리를 더 부드럽고 은은하게 세팅
+
+        // 📅 실시간 수능 디데이 계산 함수 (2026학년도 수능일: 2026년 11월 19일)
+        function calculateDday() {
+            const examDate = new Date("2026-11-19T00:00:00+09:00");
+            const today = new Date();
+            
+            // 날짜 간격 계산을 위해 시, 분, 초 초기화
+            examDate.setHours(0,0,0,0);
+            today.setHours(0,0,0,0);
+            
+            const diffTime = examDate.getTime() - today.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays > 0) {
+                ddayString = `수능 D-${diffDays}`;
+            } else if (diffDays === 0) {
+                ddayString = `수능 D-Day 🌟`;
+            } else {
+                ddayString = `수능 D+${Math.abs(diffDays)}`;
+            }
+            
+            document.getElementById('dday-display').innerText = ddayString;
+        }
+
+        function setPresetTime(minutes) {
+            document.getElementById('custom-time').value = minutes;
+            document.querySelectorAll('.time-preset-btn').forEach(btn => {
+                btn.className = "time-preset-btn py-2 text-xs font-light rounded-lg border border-neutral-800 text-neutral-400 hover:border-neutral-600 transition-all";
+            });
+            event.target.className = "time-preset-btn py-2 text-xs font-light rounded-lg bg-neutral-200 text-neutral-900 transition-all";
+        }
+
+        function issueTicket() {
+            const endCollege = document.getElementById('end-station').value.trim() || '목표 대학역';
+            const duration = parseInt(document.getElementById('custom-time').value) || 25;
+
+            timeLeft = duration * 60;
+            updateDisplay();
+
+            // 모든 숏폼 풍경 카드의 상단 루트를 [수능 D-XX ➔ OO대학교]로 일괄 업데이트
+            document.querySelectorAll('.route-text-sync').forEach(el => {
+                el.innerText = `${ddayString} ➔ ${endCollege}`;
+            });
+
+            ticketScreen.classList.add('opacity-0', 'pointer-events-none');
+            journeyScreen.classList.remove('hidden');
+            journeyScreen.scrollTop = 0;
+        }
+
+        function cancelJourney() {
+            clearInterval(timer);
+            isRunning = false;
+            audio.pause();
+            audio.currentTime = 0;
+            
+            ticketScreen.classList.remove('opacity-0', 'pointer-events-none');
+            journeyScreen.classList.add('hidden');
+            
+            document.querySelectorAll('.play-btn').forEach(btn => {
+                btn.innerText = "창밖 보기";
+            });
+        }
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            const timeString = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            
+            document.querySelectorAll('.timer-text').forEach(el => {
+                el.innerText = timeString;
+            });
+        }
+
+        function toggleTimer() {
+            const playButtons = document.querySelectorAll('.play-btn');
+
+            if (isRunning) {
+                clearInterval(timer);
+                isRunning = false;
+                audio.pause();
+                playButtons.forEach(btn => btn.innerText = "창밖 보기");
+            } else {
+                isRunning = true;
+                audio.play().catch(e => console.log("Audio activation required"));
+                playButtons.forEach(btn => btn.innerText = "여정 흐림");
+
+                timer = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateDisplay();
+                    } else {
+                        clearInterval(timer);
+                        isRunning = false;
+                        audio.pause();
+                        const endCollege = document.getElementById('end-station').value.trim() || '목표 대학';
+                        alert(`✨ [${endCollege}]에 한 걸음 더 가까워졌습니다. 고생 많았어요.`);
+                        cancelJourney();
+                    }
+                }, 1000);
+            }
+        }
+
+        // 페이지가 열릴 때 자동으로 디데이를 계산합니다.
+        calculateDday();
+    </script>
+</body>
+</html>
